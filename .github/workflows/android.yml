@@ -1,27 +1,46 @@
+
 name: Android CI
+
 on:
   push:
     tags: ["v*"]
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: gradle --no-daemon :engine:test :controller:assembleDebug :fixture:assembleAlphaDebug :fixture:assembleBetaDebug
+
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+
+      - name: Build and test
+        run: |
+          gradle --no-daemon \
+            :engine:test \
+            :controller:assembleDebug \
+            :fixture:assembleAlphaDebug \
+            :fixture:assembleBetaDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: randomflow-debug-apks
@@ -30,17 +49,21 @@ jobs:
             fixture/build/outputs/apk/alpha/debug/*.apk
             fixture/build/outputs/apk/beta/debug/*.apk
           if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     permissions:
       contents: write
+
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: randomflow-debug-apks
           path: apks
+
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,4 +71,7 @@ jobs:
         run: |
           mapfile -t files < <(find apks -type f -name '*.apk')
           test "${#files[@]}" -eq 3
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" --prerelease --title "RandomFlow $GITHUB_REF_NAME" --notes "Debug test build; install all three APKs from the same release."
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+            --prerelease \
+            --title "RandomFlow $GITHUB_REF_NAME" \
+            --notes "Debug test build; install all three APKs from the same release."
