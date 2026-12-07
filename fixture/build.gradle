@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'dev.randomflow.fixture'
+    compileSdk 35
+    defaultConfig { minSdk 26; targetSdk 32; versionCode 1; versionName '0.1.0' }
+    flavorDimensions 'demo'
+    productFlavors {
+        alpha { dimension 'demo'; applicationId 'dev.randomflow.fixture.alpha'; resValue 'string', 'app_name', 'RandomFlow Demo A' }
+        beta { dimension 'demo'; applicationId 'dev.randomflow.fixture.beta'; resValue 'string', 'app_name', 'RandomFlow Demo B' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation project(':engine') }
